@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DevThread — code, ask, share</title>
+<style>
+:root{--bg:#000;--fg:#fff;--mut:#a0a0a0;--card:#101010;--line:#2a2a2a;--acc:#3ddc84;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 ui-monospace,"JetBrains Mono","Fira Code",Consolas,Menlo,monospace}
+.app{min-height:100vh}
+main{padding:20px;max-width:760px;width:100%;margin:0 auto}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(360px,100%);background:#000;border-left:1px solid var(--line);padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto;z-index:5;transform:translateX(100%);visibility:hidden;transition:transform .25s,visibility .25s}
+aside.open{transform:none;visibility:visible}
+h1{font-size:20px;margin:0 0 4px}.mut{color:var(--mut);font-size:13px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+button,select,input,textarea{font:inherit;color:var(--fg);background:#1a1a1a;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+textarea{width:100%;resize:vertical;min-height:64px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.c{margin-top:12px;padding-left:12px;border-left:2px solid var(--line)}
+.head{display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;background:#1f1f1f;border:1px solid var(--line);border-radius:99px;padding:0 7px}
+.av{border-radius:50%;display:grid;place-items:center;font-weight:700;background:#2b2b2b;flex:none}
+.body{white-space:pre-wrap;word-break:break-word;margin:4px 0}
+.spw{position:relative;display:block}.sp{transition:filter .2s}
+.spw:not(.rev) .sp{filter:blur(9px);cursor:pointer;user-select:none}
+.spl{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;pointer-events:none;text-shadow:0 0 4px #000}
+.spw.rev .spl{display:none}
+img.pic{max-width:100%;max-height:300px;border-radius:8px;display:block}
+.emo{display:flex;flex-wrap:wrap;gap:2px;background:#161616;border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:6px}
+.emo span{cursor:pointer;font-size:20px;padding:2px 4px}
+button.on{border-color:var(--acc);background:#0b2a18}
+.bar{height:8px;background:#222;border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.code{font:13px/1.5 ui-monospace,Consolas,monospace;min-height:260px;white-space:pre;tab-size:4}
+.snip{display:flex;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:6px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#fff;color:#000;padding:8px 16px;border-radius:99px;font-weight:600;display:none;z-index:9}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.mbox{background:#101010;border:1px solid var(--line);border-radius:14px;padding:20px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
+.mbox input{width:100%}.err{color:#ff7a7a;font-size:13px;min-height:18px}
+</style></head><body>
+<div class="app">
+<main>
+ <div class="row" style="justify-content:space-between;margin:0 0 8px"><h1 style="margin:0"><span style="color:var(--acc)">&lt;/&gt;</span> DevThread</h1><div class="row" style="margin:0"><button id="auth">Sign in</button><button id="t1" class="gate">👤 Profile</button><button id="t2" class="gate">🐍 Python</button></div></div><div class="mut">$ share code, ask questions, level up. Comments earn 20 exp, likes 10, and replies to your comments 30.</div>
+ <div class="post"><b>Welcome to DevThread</b><div class="mut">Ask a question, share a snippet or review someone’s code. Mark solutions as spoilers to blur them.</div>
+ <div id="top"></div></div>
+ <div id="feed"></div>
+</main>
+<aside>
+ <div class="row" style="justify-content:space-between;margin:0 0 14px"><b id="ptitle">Profile</b><button id="cl">✕ Close</button></div>
+ <section id="profile"></section>
+ <section id="py" hidden>
+  <div class="mut">Write Python and press Run to execute it in your browser. The first run downloads Python (about 10 MB). input() is not supported.</div>
+  <div class="row"><input id="ttl" placeholder="filename.py" style="flex:1"></div>
+  <textarea id="code" class="code" spellcheck="false">def greet(name):
+    return f"Hello, {name}!"
+
+print(greet("world"))
+</textarea>
+  <div class="row"><button id="run">▶ Run</button><button id="sv">Save</button><button id="cp">Copy</button><button id="dl">Download .py</button><button id="sh">Post to feed</button></div>
+  <pre id="out" style="display:none;white-space:pre-wrap;word-break:break-word;margin:10px 0 0;background:#1a1a1a;border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.5 inherit;max-height:240px;overflow:auto"></pre>
+  <h3>Saved snippets</h3><div id="snips"></div>
+ </section>
+</aside>
+</div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a==='text')e.textContent=v;else if(a.startsWith('on'))e[a]=v;else e.setAttribute(a,v)}k.flat().forEach(c=>c&&e.append(c));return e}
+const need=L=>20*L*(L-1);
+const lvl=e=>(Math.floor(Math.sqrt(Math.floor((e+5)/5)))+1)>>1;
+const AC=['#cd7f32','#c0c0c0','#ffd700','#7df9ff','#b388ff'],AN=['Bronze','Silver','Gold','Platinum','Diamond'],T=[10,25,50,75,100];
+function aura(l){if(l<10)return null;if(l<100){const t=T.filter(x=>l>=x).length;return{t,n:AN[t-1],c:AC[t-1]}}const x=Math.floor((l-100)/25),t=5+x;return{t,n:x?'Legendary +'+x:'Diamond',c:x?`hsl(${t*47%360} 100% 65%)`:AC[4]}}
+const nextAura=l=>l<100?T.find(x=>x>l):100+25*(Math.floor((l-100)/25)+1);
+const BAD=['damn','shit','fuck','bitch','asshole','crap','bastard','dick'];
+const BADRE=new RegExp('\\b('+BAD.join('|')+')\\w*','gi');
+const censor=s=>s.replace(BADRE,m=>'*'.repeat(m.length));
+const EMOJI=['😀','😂','😍','🤔','😎','😭','🔥','👍','👏','🎉','❤️','💀','🙌','😅','🤯','✨','🐍','💡','🚀','😴'];
+let S={n:1,me:null,acc:{},users:{Asha:{exp:20}},
+ c:[{id:1,user:'Asha',text:'First! What are you all learning this week? 🐍',img:null,spoil:false,likes:[],parent:null,t:Date.now()}],snips:[]};
+try{const x=localStorage.getItem('threadly');if(x)S=JSON.parse(x)}catch(e){}
+S.acc=S.acc||{};if(S.me&&!Object.values(S.acc).some(a=>a.user===S.me))S.me=null;
+const save=()=>{try{localStorage.setItem('threadly',JSON.stringify(S))}catch(e){}};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
+function gain(u,n){const o=lvl(S.users[u].exp);S.users[u].exp+=n;const l=lvl(S.users[u].exp);
+ if(l>o){toast(`${u} reached level ${l}!`);const a=aura(l);if(a&&(!aura(o)||aura(o).t<a.t))toast(`${u} unlocked the ${a.n} aura ✨`)}}
+function avatar(u,size){const l=lvl(S.users[u].exp),a=aura(l);
+ const d=el('div',{class:'av',text:u[0].toUpperCase(),style:`width:${size}px;height:${size}px;font-size:${size/2.2}px`});
+ if(a)d.style.boxShadow=`0 0 0 2px #000,0 0 0 4px ${a.c},0 0 ${size/3}px ${size/6}px ${a.c}`;return d}
+function add(parent,text,img,spoil){if(!S.me){authOpen();return false}text=text.trim();if(!text&&!img){toast('Write something first');return false}
+ if(text.length>2000){toast('Too long (2000 max)');return false}
+ S.c.push({id:++S.n,user:S.me,text:censor(text),img,spoil,likes:[],parent,t:Date.now()});
+ gain(S.me,20);const p=S.c.find(x=>x.id===parent);if(p&&p.user!==S.me)gain(p.user,30);
+ save();render();return true}
+function composer(parent,after){
+ const ta=el('textarea',{placeholder:parent?'// write a reply…':'// add a comment, question or code…'});let img=null;
+ const prev=el('div'),emo=el('div',{class:'emo',hidden:''});
+ EMOJI.forEach(e=>emo.append(el('span',{text:e,onclick:()=>{const i=ta.selectionStart;ta.setRangeText(e,i,ta.selectionEnd,'end');ta.focus()}})));
+ const file=el('input',{type:'file',accept:'image/*',hidden:'',onchange:()=>{const f=file.files[0];if(!f)return;
+  if(!f.type.startsWith('image/')||f.size>1500000){toast('Images only, up to 1.5 MB');return}
+  const r=new FileReader();r.onload=()=>{img=r.result;prev.replaceChildren(el('img',{class:'pic',src:img,style:'max-height:120px'}),el('button',{text:'Remove',onclick:()=>{img=null;prev.replaceChildren()}}))};r.readAsDataURL(f)}});
+ const sp=el('input',{type:'checkbox'});
+ const go=el('button',{text:parent?'Reply':'Post',onclick:()=>{if(add(parent,ta.value,img,sp.checked)&&after)after()}});
+ return el('div',{class:'gate'},ta,prev,emo,el('div',{class:'row'},el('button',{text:'😊',onclick:()=>emo.hidden=!emo.hidden}),el('button',{text:'🖼 Image',onclick:()=>file.click()}),file,el('label',{},sp,' Spoiler'),go));
+}
+function spoil(node,on){if(!on)return node;const w=el('div',{class:'spw'},el('div',{class:'sp'},node),el('div',{class:'spl',text:'SPOILER · tap to reveal'}));w.onclick=()=>w.classList.toggle('rev');return w}
+let replying=null;
+function node(c,kids,d){
+ const l=lvl(S.users[c.user].exp),mine=c.likes.includes(S.me);
+ const content=el('div',{},c.text&&el('div',{class:'body',text:c.text}),c.img&&el('img',{class:'pic',src:c.img,alt:'attached image'}));
+ const box=el('div',{class:'c',style:`margin-left:${Math.min(d,4)*10}px`},
+  el('div',{class:'head'},avatar(c.user,28),el('b',{text:c.user}),el('span',{class:'badge',text:'Lv '+l}),el('span',{class:'mut',text:new Date(c.t).toLocaleString()})),
+  spoil(content,c.spoil),
+  el('div',{class:'row gate'},el('button',{text:`${mine?'♥':'♡'} ${c.likes.length}`,onclick:()=>{
+    if(c.user===S.me)return toast('You can’t like your own comment');
+    if(mine)return toast('Already liked');c.likes.push(S.me);gain(c.user,10);save();render()}}),
+   el('button',{text:'Reply',onclick:()=>{replying=replying===c.id?null:c.id;render()}})));
+ if(replying===c.id)box.append(composer(c.id,()=>replying=null));
+ (kids[c.id]||[]).forEach(k=>box.append(node(k,kids,d+1)));return box}
+function render(){
+ const kids={};S.c.forEach(c=>(kids[c.parent||0]=kids[c.parent||0]||[]).push(c));
+ $('#feed').replaceChildren(...(kids[0]||[]).map(c=>node(c,kids,0)));renderProfile();renderSnips()}
+function renderProfile(){if(!S.me){$('#profile').replaceChildren();return}
+ const u=S.users[S.me],l=lvl(u.exp),lo=need(l),hi=need(l+1),a=aura(l),na=nextAura(l),em=Object.keys(S.acc).find(k=>S.acc[k].user===S.me);
+ $('#profile').replaceChildren(
+  el('div',{class:'row',style:'margin:18px 0 10px'},avatar(S.me,64),el('div',{},el('b',{text:S.me,style:'font-size:18px'}),el('div',{text:'Level '+l}),el('div',{class:'mut',text:a?a.n+' aura':'No aura yet'}))),
+  el('div',{class:'bar'},el('i',{style:`width:${(u.exp-lo)/(hi-lo)*100}%`})),
+  el('div',{class:'mut',text:`${u.exp-lo} / ${hi-lo} exp to level ${l+1} · total ${u.exp}`}),
+  el('div',{class:'mut',text:`Next aura at level ${na}`,style:'margin-top:4px'}),
+  el('div',{class:'mut',text:'Level n→n+1 costs 40·n exp: 40, 80, 120…',style:'margin-top:4px'}),
+  el('div',{class:'mut',text:em||'',style:'margin-top:4px'}),
+  el('div',{class:'row',style:'margin-top:18px'},el('button',{text:'Sign out',onclick:signOut})))}
+function renderSnips(){$('#snips').replaceChildren(...S.snips.map((s,i)=>[s,i]).filter(([s])=>s.o===S.me).map(([s,i])=>el('div',{class:'snip'},el('span',{text:s.title}),el('span',{},
+ el('button',{text:'Load',onclick:()=>{$('#ttl').value=s.title;$('#code').value=s.code}}),' ',
+ el('button',{text:'✕',onclick:()=>{S.snips.splice(i,1);save();renderSnips()}})))))}
+$('#top').append(composer(null));
+let cur=0;
+function tab(n){const a=$('aside');if(cur===n){cur=0;a.classList.remove('open')}else{cur=n;a.classList.add('open');$('#profile').hidden=n!==1;$('#py').hidden=n!==2;$('#ptitle').textContent=n===1?'Profile':'Python'}$('#t1').classList.toggle('on',cur===1);$('#t2').classList.toggle('on',cur===2)}
+$('#t1').onclick=()=>tab(1);$('#t2').onclick=()=>tab(2);$('#cl').onclick=()=>tab(cur);
+$('#code').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const t=e.target;t.setRangeText('    ',t.selectionStart,t.selectionEnd,'end')}});
+let py=null;
+$('#run').onclick=async()=>{const o=$('#out'),b=$('#run');o.style.display='block';b.disabled=true;
+ if(!py){o.textContent='Loading Python (first run only)…';
+  try{await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';t.onload=ok;t.onerror=no;document.head.append(t)});py=await loadPyodide()}
+  catch(e){o.textContent='Could not load Python. Check your internet connection and try again.';b.disabled=false;return}}
+ let out='';py.setStdout({batched:t=>out+=t+'\n'});py.setStderr({batched:t=>out+=t+'\n'});
+ try{await py.runPythonAsync($('#code').value)}catch(e){out+=String(e.message||e)}
+ o.textContent=out||'(no output)';b.disabled=false};
+$('#sv').onclick=()=>{S.snips.push({o:S.me,title:$('#ttl').value.trim()||'untitled.py',code:$('#code').value});save();renderSnips();toast('Snippet saved')};
+$('#cp').onclick=()=>{navigator.clipboard.writeText($('#code').value).then(()=>toast('Copied'),()=>toast('Copy blocked, select the text manually'))};
+$('#dl').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([$('#code').value],{type:'text/plain'})),download:($('#ttl').value.trim()||'snippet').replace(/\.py$/,'')+'.py'});a.click()};
+$('#sh').onclick=()=>add(null,'🐍 '+($('#ttl').value.trim()||'My Python snippet')+'\n\n'+$('#code').value,null,false);
+const b64=u=>btoa(String.fromCharCode(...u)),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256)))}
+function syncAuth(){$('#auth').hidden=!!S.me}
+function signOut(){S.me=null;replying=null;save();if(cur)tab(cur);syncAuth();render();toast('Signed out')}
+function authOpen(reg){
+ const m=$('#modal')||document.body.appendChild(el('div',{id:'modal'}));m.style.display='flex';
+ const f=(ph,t,ac)=>el('input',{placeholder:ph,type:t||'text',autocomplete:ac||'off'});
+ const err=el('div',{class:'err'}),un=f('Username'),em=f('Email','email','email'),pw=f('Password (8+ characters)','password',reg?'new-password':'current-password'),pw2=f('Confirm password','password','new-password');
+ const close=()=>{m.style.display='none'};
+ const go=el('button',{text:reg?'Create account':'Sign in',onclick:async()=>{err.textContent='';const e=em.value.trim().toLowerCase(),p=pw.value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){err.textContent='Enter a valid email';return}
+  try{if(reg){const n=un.value.trim();
+   if(!/^\w{3,20}$/.test(n)){err.textContent='Username: 3–20 letters, numbers or _';return}
+   if(Object.keys(S.users).some(k=>k.toLowerCase()===n.toLowerCase())){err.textContent='That username is taken';return}
+   if(S.acc[e]){err.textContent='An account with this email already exists';return}
+   if(p.length<8){err.textContent='Password must be at least 8 characters';return}
+   if(p!==pw2.value){err.textContent='Passwords don’t match';return}
+   const s=crypto.getRandomValues(new Uint8Array(16));S.acc[e]={user:n,salt:b64(s),hash:await hashPw(p,s)};S.users[n]={exp:0};S.me=n;
+  }else{const a=S.acc[e];if(!a||await hashPw(p,unb(a.salt))!==a.hash){err.textContent='Incorrect email or password';return}S.me=a.user}
+  }catch(x){err.textContent='Something went wrong, please try again';return}
+  save();close();syncAuth();render();toast('Welcome, '+S.me+'!')}});
+ m.replaceChildren(el('div',{class:'mbox'},
+  el('div',{class:'row',style:'justify-content:space-between;margin:0'},el('b',{text:reg?'Join DevThread':'Sign in to DevThread',style:'font-size:18px'}),el('button',{text:'✕',onclick:close})),
+  reg&&un,em,pw,reg&&pw2,err,go,
+  el('button',{text:reg?'Have an account? Sign in':'New here? Create an account',onclick:()=>authOpen(!reg)})));
+ m.onkeydown=e=>{if(e.key==='Enter')go.click()};m.onclick=e=>{if(e.target===m)close()};
+}
+document.addEventListener('click',e=>{if(!S.me&&e.target.closest('.gate')){e.preventDefault();e.stopPropagation();authOpen()}},true);
+document.addEventListener('focusin',e=>{if(!S.me&&e.target.closest('.gate')){e.target.blur();authOpen()}});
+$('#auth').onclick=()=>authOpen();
+syncAuth();render();
+</script></body></html>
